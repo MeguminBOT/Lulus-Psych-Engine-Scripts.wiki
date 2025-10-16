@@ -1,3 +1,11 @@
+# Wife3 Scoring Script for Psych Engine
+HScript-based scoring system that implements Etterna's Wife3 accuracy calculation.
+
+Can run alongside or replace Psych Engine's default scoring system.
+
+
+
+
 # Wife3 Scoring System - API Reference
 
 Wife3 (Wife version 3) is Etterna's timing-based accuracy algorithm. This script provides 22 global callback functions accessible from any Lua or HScript.
