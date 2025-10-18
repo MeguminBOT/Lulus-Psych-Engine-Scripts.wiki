@@ -1,8 +1,14 @@
 # Wife3 Scoring Script for Psych Engine
 HScript-based scoring system that implements Etterna's Wife3 accuracy calculation into Psych Engine.
 
+**Features:**
+- **Complete Wife3 Algorithm**: Full Etterna-based accuracy calculation
+- **Timing Feedback**: Color-coded timing display shows hit accuracy
+- **Judge Presets**: 9 difficulty presets (J1-J9) plus custom scaling
+- **20+ API Functions**: Comprehensive API for custom UI development
+
 # Wife3 Scoring System - API Reference
-Wife3 (Wife version 3) is Etterna's timing-based accuracy algorithm. This script provides 15 global callback functions accessible from any Lua or HScript.
+Wife3 (Wife version 3) is Etterna's timing-based accuracy algorithm. This script provides 20 global callback functions accessible from any Lua or HScript.
 
 ---
 
@@ -11,6 +17,7 @@ Wife3 (Wife version 3) is Etterna's timing-based accuracy algorithm. This script
 - [Configuration Functions](#configuration-functions)
 - [Data Getter Functions](#data-getter-functions)
 - [Utility Functions](#utility-functions)
+- [Built-in Features](#built-in-features)
 - [Judge Presets](#judge-presets)
 - [Grading System](#grading-system)
 - [UI Examples](#ui-examples)
@@ -20,7 +27,7 @@ Wife3 (Wife version 3) is Etterna's timing-based accuracy algorithm. This script
 ## Configuration Functions
 
 #### `wife3_setEnabled(enabled: Bool)`
-Enable or disable Wife3 scoring system.
+Enable or disable Wife3 calculations. Does not replace Psych Engine's calculations. See `wife3_setReplaceScoreText` for replacing score text.
 
 ```lua
 wife3_setEnabled(true)   -- Enable (default)
@@ -50,6 +57,22 @@ Reset all Wife3 counters to zero. Useful for practice mode or custom restart mec
 
 ```lua
 wife3_resetAccuracy()
+```
+
+#### `wife3_setReplaceScoreText(replace: Bool)`
+Enable or disable Wife3 score text replacement (replaces Psych Engine's default score display text).
+
+```lua
+wife3_setReplaceScoreText(true)   -- Replace Psych Engine's default score text
+wife3_setReplaceScoreText(false)  -- Use Psych Engine's default score text
+```
+
+#### `wife3_setShowTimingDisplay(show: Bool)`
+Enable or disable the built-in timing feedback display.
+
+```lua
+wife3_setShowTimingDisplay(true)   -- Show timing feedback (default)
+wife3_setShowTimingDisplay(false)  -- Hide timing feedback
 ```
 
 ---
@@ -99,6 +122,22 @@ local preset = wife3_getJudgePreset()
 -- Returns: 4.0 for J4, 7.25 for custom scale between J7 and J8, etc.
 ```
 
+#### `wife3_getReplaceScoreText(): Bool`
+Returns whether Wife3 score text replacement is currently enabled.
+
+```lua
+local isReplacing = wife3_getReplaceScoreText()
+-- Returns: true if Wife3 is replacing score text, false otherwise
+```
+
+#### `wife3_getShowTimingDisplay(): Bool`
+Returns whether the timing feedback display is currently enabled.
+
+```lua
+local showTiming = wife3_getShowTimingDisplay()
+-- Returns: true if timing display is enabled, false otherwise
+```
+
 ### Judgement Counters
 
 Get the number of hits in each timing window:
@@ -141,6 +180,64 @@ Format a number to 2 decimal places.
 ```lua
 local formatted = wife3_formatPercent(98.456789)
 -- Returns: '98.45'
+```
+
+#### `wife3_updateScoreText()`
+Manually update the score text display. Called automatically when Wife3 score text replacement is enabled.
+
+```lua
+wife3_updateScoreText()
+-- Updates score text with current Wife3 data
+```
+
+---
+
+## Built-in Features
+
+The Wife3 Scoring System includes several built-in features that work out of the box:
+
+### Score Text Replacement
+
+By default, Wife3 replaces Psych Engine's score text while keeping Psych Engines style.
+
+- **Default Format**: `Score: 987654 | Misses: 3 | Rating: 98.45% (AAA)`
+- **Enabled by default**: Score text replacement is automatically active
+- **Score Bop Animation**: Maintains Psych Engine's score bounce animation
+- **Respects Settings**: Honors client preferences for score zoom
+
+```lua
+-- Control score text replacement
+wife3_setReplaceScoreText(true)   -- Enable Wife3 score text (default)
+wife3_setReplaceScoreText(false)  -- Use Psych Engine's default score text
+
+-- Check current state
+local isReplacing = wife3_getReplaceScoreText()
+```
+
+### Timing Feedback Display
+
+Built-in visual timing feedback shows hit accuracy in real-time:
+
+- **Location**: Center of the playfield between notes
+- **Color-Coded**: Different colors for different timing windows
+- **Animation**: Smooth fade-in/fade-out with upward movement
+- **Format**: `+12.34ms` or `-5.67ms`
+
+#### Timing Display Colors:
+- **White**: Marvelous (≤22ms × judge scale)
+- **Yellow**: Perfect (≤45ms × judge scale)  
+- **Green**: Great (≤90ms × judge scale)
+- **Cyan**: Good (≤135ms × judge scale)
+- **Magenta**: Bad (≤180ms × judge scale)
+- **Red**: Way off (>180ms × judge scale)
+
+```lua
+-- Control timing display
+wife3_setShowTimingDisplay(true)   -- Show timing feedback (default)
+wife3_setShowTimingDisplay(false)  -- Hide timing feedback
+
+-- Check current state  
+local showTiming = wife3_getShowTimingDisplay()
 ```
 
 ---
@@ -214,17 +311,17 @@ local hypotheticalGrade = wife3_getGrade(97.5)
 
 The Wife3 Scoring System is designed to be UI-agnostic, providing only the calculation backend. Here are complete UI implementation examples for both Lua and HScript.
 
-### Lua
+### Minimal Lua Example
 
-Here's a minimal Lua example:
+For a simpler implementation, here's a minimal Lua example:
 
 ```lua
+-- Simple Wife3 Display (Lua)
 function onCreatePost()
     makeLuaText('wife3Display', '', 0, 0, getProperty('scoreTxt.y') + 25)
     setTextSize('wife3Display', 18)
     setTextFont('wife3Display', 'vcr.ttf')
     setTextBorder('wife3Display', 1, '000000')
-    setProperty('wife3Display.fieldWidth', screenWidth)
     setTextAlignment('wife3Display', 'center')
     setObjectCamera('wife3Display', 'hud')
     addLuaText('wife3Display')
@@ -250,13 +347,15 @@ end
 
 ## Available Functions Summary
 
-This script provides the following 15 global callback functions:
+This script provides the following 20 global callback functions:
 
 **Configuration:**
 - `wife3_setEnabled(enabled: Bool)`
 - `wife3_setJudgePreset(judgeNum: Int)`
 - `wife3_setJudgeScale(scale: Float)`
 - `wife3_resetAccuracy()`
+- `wife3_setReplaceScoreText(replace: Bool)`
+- `wife3_setShowTimingDisplay(show: Bool)`
 
 **Data Getters:**
 - `wife3_getAccuracy(): Float`
@@ -264,6 +363,8 @@ This script provides the following 15 global callback functions:
 - `wife3_getGrade(percent: Float): String`
 - `wife3_getJudgeScale(): Float`
 - `wife3_getJudgePreset(): Float`
+- `wife3_getReplaceScoreText(): Bool`
+- `wife3_getShowTimingDisplay(): Bool`
 
 **Judgement Counters:**
 - `wife3_getMarvelousHits(): Int`
@@ -275,3 +376,4 @@ This script provides the following 15 global callback functions:
 **Utilities:**
 - `wife3_getTimingWindow(windowType: String): Float`
 - `wife3_formatPercent(value: Float): String`
+- `wife3_updateScoreText()`
