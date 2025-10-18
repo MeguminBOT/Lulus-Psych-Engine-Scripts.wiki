@@ -1,14 +1,8 @@
 # Wife3 Scoring Script for Psych Engine
-HScript-based scoring system that implements Etterna's Wife3 accuracy calculation.
-
-Can run alongside or replace Psych Engine's default scoring system.
-
-
-
+HScript-based scoring system that implements Etterna's Wife3 accuracy calculation into Psych Engine.
 
 # Wife3 Scoring System - API Reference
-
-Wife3 (Wife version 3) is Etterna's timing-based accuracy algorithm. This script provides 22 global callback functions accessible from any Lua or HScript.
+Wife3 (Wife version 3) is Etterna's timing-based accuracy algorithm. This script provides 15 global callback functions accessible from any Lua or HScript.
 
 ---
 
@@ -17,9 +11,9 @@ Wife3 (Wife version 3) is Etterna's timing-based accuracy algorithm. This script
 - [Configuration Functions](#configuration-functions)
 - [Data Getter Functions](#data-getter-functions)
 - [Utility Functions](#utility-functions)
-- [Display Modes](#display-modes)
 - [Judge Presets](#judge-presets)
 - [Grading System](#grading-system)
+- [UI Examples](#ui-examples)
 
 ---
 
@@ -31,19 +25,6 @@ Enable or disable Wife3 scoring system.
 ```lua
 wife3_setEnabled(true)   -- Enable (default)
 wife3_setEnabled(false)  -- Disable
-```
-
-#### `wife3_setDisplayMode(mode: String)`
-Control how Wife3 displays scores.
-
-| Mode | Description |
-|------|-------------|
-| `'default'` | Replace Psych Engine's scoreTxt entirely |
-| `'separate'` | Show Wife3 below Psych's default score (recommended) |
-| `'custom'` | Calculate only, no display (use for custom UI) |
-
-```lua
-wife3_setDisplayMode('separate')
 ```
 
 #### `wife3_setJudgePreset(judgeNum: Int)`
@@ -64,30 +45,6 @@ wife3_setJudgeScale(0.4)   -- Same as J9
 
 **Note:** Scale range is `0.009` to `0.090`. Values outside this range are clamped.
 
-#### `wife3_setScoreZoom(zoom: Bool)`
-Enable/disable score "bop" animation on hits.
-
-```lua
-wife3_setScoreZoom(true)   -- Enable zoom animation (default)
-wife3_setScoreZoom(false)  -- Disable animation
-```
-
-#### `wife3_setShowTimingDisplay(show: Bool)`
-Show/hide timing feedback (Early/Late display).
-
-```lua
-wife3_setShowTimingDisplay(true)   -- Show timing (default)
-wife3_setShowTimingDisplay(false)  -- Hide timing
-```
-
-#### `wife3_setTimingDisplayDuration(duration: Float)`
-Set how long timing display stays visible (in seconds).
-
-```lua
-wife3_setTimingDisplayDuration(0.5)  -- 500ms (default)
-wife3_setTimingDisplayDuration(1.0)  -- 1 second
-```
-
 #### `wife3_resetAccuracy()`
 Reset all Wife3 counters to zero. Useful for practice mode or custom restart mechanics.
 
@@ -99,20 +56,12 @@ wife3_resetAccuracy()
 
 ## Data Getter Functions
 
-#### `wife3_getPercent(): Float`
+#### `wife3_getAccuracy(): Float`
 Returns current accuracy percentage (0-100) based on notes hit so far.
 
 ```lua
-local accuracy = wife3_getPercent()
+local accuracy = wife3_getAccuracy()
 -- Example: 98.45
-```
-
-#### `wife3_getTotalPercent(): Float`
-Returns total chart accuracy percentage if all remaining notes are hit perfectly.
-
-```lua
-local totalAccuracy = wife3_getTotalPercent()
--- Example: 99.12
 ```
 
 #### `wife3_getScore(): Int`
@@ -123,112 +72,75 @@ local score = wife3_getScore()
 -- Example: 987654
 ```
 
-#### `wife3_getGrade(): String`
-Returns current letter grade based on accuracy.
+#### `wife3_getGrade(percent: Float): String`
+Returns letter grade for a given percentage value.
 
 ```lua
-local grade = wife3_getGrade()
+local currentGrade = wife3_getGrade(wife3_getAccuracy())
 -- Returns: 'AAAAA', 'AAAA', 'AAA', 'AA', 'A', 'B', 'C', 'D', or 'F'
+
+local hypotheticalGrade = wife3_getGrade(97.5)
+-- Calculate grade for any percentage
 ```
 
-#### `wife3_getFormattedString(): String`
-Returns the complete formatted display string (same as displayed on screen).
+#### `wife3_getJudgeScale(): Float`
+Returns the current judge scale value.
 
 ```lua
-local displayText = wife3_getFormattedString()
--- Example: "Score: 987654 | Acc: 98.45% (AAA)"
+local scale = wife3_getJudgeScale()
+-- Example: 1.0 (J4)
 ```
 
-### Advanced Data Access
-
-#### `wife3_getCurrentAccuracy(): Float`
-Returns raw Wife3 points accumulated from notes hit.
+#### `wife3_getJudgePreset(): Float`
+Returns the current judge preset as a number (can be fractional for custom scales).
 
 ```lua
-local currentPoints = wife3_getCurrentAccuracy()
--- Example: 345.67
+local preset = wife3_getJudgePreset()
+-- Returns: 4.0 for J4, 7.25 for custom scale between J7 and J8, etc.
 ```
 
-#### `wife3_getMaxAccuracy(): Float`
-Returns maximum Wife3 points earned so far (current performance ceiling).
+### Judgement Counters
 
-```lua
-local maxPoints = wife3_getMaxAccuracy()
--- Example: 350.00
-```
+Get the number of hits in each timing window:
 
-#### `wife3_getTotalAccuracy(): Float`
-Returns total possible Wife3 points for the entire chart.
+#### `wife3_getMarvelousHits(): Int`
+Returns number of Marvelous hits (≤ 22ms × judge scale).
 
-```lua
-local totalPoints = wife3_getTotalAccuracy()
--- Example: 500.00
-```
+#### `wife3_getPerfectHits(): Int`
+Returns number of Perfect hits (≤ 45ms × judge scale).
 
-#### `wife3_getSongScore(): Int`
-Direct access to song score (same as `wife3_getScore()`).
+#### `wife3_getGreatHits(): Int`
+Returns number of Great hits (≤ 90ms × judge scale).
 
-```lua
-local score = wife3_getSongScore()
-```
+#### `wife3_getGoodHits(): Int`
+Returns number of Good hits (≤ 135ms × judge scale).
+
+#### `wife3_getBadHits(): Int`
+Returns number of Bad hits (≤ 180ms × judge scale).
 
 ---
 
 ## Utility Functions
 
-#### `wife3_calculateGrade(percent: Float): String`
-Calculate letter grade for any given percentage value.
+#### `wife3_getTimingWindow(windowType: String): Float`
+Get a timing window (in ms) based on current judge scale.
 
 ```lua
-local grade = wife3_calculateGrade(99.75)
--- Returns: 'AAAAA'
-
-local grade = wife3_calculateGrade(95.5)
--- Returns: 'A'
+local marvelousWindow = wife3_getTimingWindow('marvelous')  -- ~22ms * scale
+local perfectWindow = wife3_getTimingWindow('perfect')      -- ~45ms * scale
+local greatWindow = wife3_getTimingWindow('great')          -- ~90ms * scale
+local goodWindow = wife3_getTimingWindow('good')            -- ~135ms * scale
+local badWindow = wife3_getTimingWindow('bad')              -- ~180ms * scale
 ```
+
+**Valid window types:** `'marvelous'`, `'perfect'`, `'great'`, `'good'`, `'bad'`
 
 #### `wife3_formatPercent(value: Float): String`
 Format a number to 2 decimal places.
 
 ```lua
 local formatted = wife3_formatPercent(98.456789)
--- Returns: '98.46'
-```
-
----
-
-## Display Modes
-
-### Default Mode
-Replaces Psych Engine's `scoreTxt` entirely with Wife3 display.
-
-```lua
-wife3_setDisplayMode('default')
-```
-
-**Display Format:**
-```
-Score: 987654 | Acc: 98.45% (AAA) | Combo: 234
-```
-
-### Separate Mode (Recommended)
-Shows Wife3 display below Psych's default score.
-
-```lua
-wife3_setDisplayMode('separate')
-```
-
-**Display Format:**
-```
-[Psych's default score line]
-Score: 987654 | Acc: 98.45% (AAA)
-```
-
-### Custom Mode
-Calculates Wife3 but doesn't display anything. Use this for building custom UIs.
-
-```lua
-wife3_setDisplayMode('custom')
+-- Returns: '98.45'
 ```
 
 ---
@@ -286,16 +198,80 @@ Wife3 uses Etterna's letter grade system based on accuracy percentage:
 
 ### Grade Calculation
 
-Grades are calculated in real-time based on current accuracy:
+Grades are calculated using the `wife3_getGrade(percent)` function:
 
 ```lua
-local currentGrade = wife3_getGrade()
+local currentGrade = wife3_getGrade(wife3_getAccuracy())
 -- Returns current grade based on accuracy
 
-local hypotheticalGrade = wife3_calculateGrade(97.5)
+local hypotheticalGrade = wife3_getGrade(97.5)
 -- Calculate grade for any percentage
 ```
 
 ---
 
-**Script by AutisticLulu** | Based on Etterna's Wife3 scoring algorithm
+## UI Examples
+
+The Wife3 Scoring System is designed to be UI-agnostic, providing only the calculation backend. Here are complete UI implementation examples for both Lua and HScript.
+
+### Lua
+
+Here's a minimal Lua example:
+
+```lua
+function onCreatePost()
+    makeLuaText('wife3Display', '', 0, 0, getProperty('scoreTxt.y') + 25)
+    setTextSize('wife3Display', 18)
+    setTextFont('wife3Display', 'vcr.ttf')
+    setTextBorder('wife3Display', 1, '000000')
+    setProperty('wife3Display.fieldWidth', screenWidth)
+    setTextAlignment('wife3Display', 'center')
+    setObjectCamera('wife3Display', 'hud')
+    addLuaText('wife3Display')
+end
+
+function updateWife3()
+    local acc = wife3_formatPercent(wife3_getAccuracy())
+    local grade = wife3_getGrade(wife3_getAccuracy())
+    local score = wife3_getScore()
+    
+    setTextString('wife3Display', 'Wife3: ' .. score .. ' | ' .. acc .. '% (' .. grade .. ')')
+end
+
+function goodNoteHit(id, data, type, sustain)
+    if not sustain then updateWife3() end
+end
+
+function noteMiss()
+    updateWife3()
+end
+```
+---
+
+## Available Functions Summary
+
+This script provides the following 15 global callback functions:
+
+**Configuration:**
+- `wife3_setEnabled(enabled: Bool)`
+- `wife3_setJudgePreset(judgeNum: Int)`
+- `wife3_setJudgeScale(scale: Float)`
+- `wife3_resetAccuracy()`
+
+**Data Getters:**
+- `wife3_getAccuracy(): Float`
+- `wife3_getScore(): Int`
+- `wife3_getGrade(percent: Float): String`
+- `wife3_getJudgeScale(): Float`
+- `wife3_getJudgePreset(): Float`
+
+**Judgement Counters:**
+- `wife3_getMarvelousHits(): Int`
+- `wife3_getPerfectHits(): Int`
+- `wife3_getGreatHits(): Int`
+- `wife3_getGoodHits(): Int`
+- `wife3_getBadHits(): Int`
+
+**Utilities:**
+- `wife3_getTimingWindow(windowType: String): Float`
+- `wife3_formatPercent(value: Float): String`
