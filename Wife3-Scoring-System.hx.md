@@ -72,7 +72,7 @@ wife3_setKadeEngineStyle(true)   -- Kade Engine style
 ```
 
 **Formats:**
-- **Wife3 Style:** `Score: 0 | Misses: 0 | Rating: AAA (98.45%) - MFC`
+- **Psych Engine Style:** `Score: 0 | Misses: 0 | Rating: AAA (98.45%) - MFC`
 - **Kade Engine Style:** `Score: 0 | Combo Breaks: 0 | Accuracy: 98.45 % | (MFC) AAA`
 
 #### `wife3_setUseEtternaFCTiers(useEtterna: Bool)`
@@ -352,7 +352,7 @@ wife3_updateScoreText()
 
 Wife3 supports two score text formatting styles that can be toggled dynamically.
 
-### Wife3/Psych Engine Style (Default)
+### Psych Engine Style (Default)
 
 ```lua
 wife3_setKadeEngineStyle(false)
@@ -390,7 +390,7 @@ Score: 987654 | Combo Breaks: 5 | Accuracy: 98.45 % | (MFC) AAA
 
 Before any notes are hit:
 
-**Wife3 Style:**
+**Psych Engine Style:**
 ```
 Score: 0 | Misses: 0 | Rating: ?
 ```
