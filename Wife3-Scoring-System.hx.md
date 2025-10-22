@@ -29,7 +29,6 @@ wife3_enabled(true)   -- Enable (default)
 wife3_enabled(false)  -- Disable
 ```
 
-
 #### `wife3_setJudgePreset(judgeNum: Int)`
 Set difficulty preset (1-9). See [Judge Presets](#judge-presets) for details.
 
@@ -47,11 +46,6 @@ wife3_setJudgeScale(0.4)   -- Same as J9
 ```
 
 **Note:** Scale range is `0.009` to `0.090`. Values outside this range are clamped.
-
-```lua
-wife3_setScoreZoom(true)   -- Enable zoom animation (default)
-wife3_setScoreZoom(false)  -- Disable animation
-```
 
 #### `wife3_setShowTimingDisplay(show: Bool)`
 Show/hide color-coded timing feedback display (shows hit accuracy in milliseconds).
@@ -532,7 +526,3 @@ function onEndSong()
     debugPrint('Bad: ' .. bad)
 end
 ```
-
----
-
-**Script by AutisticLulu** | Based on Etterna's Wife3 scoring algorithm
