@@ -1,7 +1,9 @@
-# Wife3 Scoring System - API Reference
+# [Wife3 Scoring System.hx](https://github.com/MeguminBOT/Lulus-Psych-Engine-Scripts/blob/main/scripts/Wife3%20Scoring%20System.hx) - API Reference
 
-Wife3 (Wife version 3) is Etterna's timing-based accuracy algorithm. This script provides comprehensive global callback functions accessible from any Lua or HScript.
-All code examples here are using Lua.
+Wife3 (Wife version 3) is Etterna's timing-based accuracy algorithm. 
+
+This script provides comprehensive global callback functions accessible from any Lua or HScript.
+
 ---
 
 ## 📖 Table of Contents
@@ -23,8 +25,8 @@ All code examples here are using Lua.
 Enable or disable Wife3 scoring system.
 
 ```lua
-wife3_setEnabled(true)   -- Enable (default)
-wife3_setEnabled(false)  -- Disable
+wife3_enabled(true)   -- Enable (default)
+wife3_enabled(false)  -- Disable
 ```
 
 
