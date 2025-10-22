@@ -1,38 +1,32 @@
-# Wife3 Scoring Script for Psych Engine
-HScript-based scoring system that implements Etterna's Wife3 accuracy calculation into Psych Engine.
-
-**Features:**
-- **Complete Wife3 Algorithm**: Full Etterna-based accuracy calculation
-- **Timing Feedback**: Color-coded timing display shows hit accuracy
-- **Judge Presets**: 9 difficulty presets (J1-J9) plus custom scaling
-- **20+ API Functions**: Comprehensive API for custom UI development
-
 # Wife3 Scoring System - API Reference
-Wife3 (Wife version 3) is Etterna's timing-based accuracy algorithm. This script provides 20 global callback functions accessible from any Lua or HScript.
 
+Wife3 (Wife version 3) is Etterna's timing-based accuracy algorithm. This script provides comprehensive global callback functions accessible from any Lua or HScript.
+All code examples here are using Lua.
 ---
 
 ## 📖 Table of Contents
 
 - [Configuration Functions](#configuration-functions)
 - [Data Getter Functions](#data-getter-functions)
+- [Judgement Counter Functions](#judgement-counter-functions)
+- [FC Tier System](#fc-tier-system)
 - [Utility Functions](#utility-functions)
-- [Built-in Features](#built-in-features)
+- [Score Text Formats](#score-text-formats)
 - [Judge Presets](#judge-presets)
 - [Grading System](#grading-system)
-- [UI Examples](#ui-examples)
 
 ---
 
 ## Configuration Functions
 
-#### `wife3_setEnabled(enabled: Bool)`
-Enable or disable Wife3 calculations. Does not replace Psych Engine's calculations. See `wife3_setReplaceScoreText` for replacing score text.
+#### `wife3_enabled(enabled: Bool)`
+Enable or disable Wife3 scoring system.
 
 ```lua
 wife3_setEnabled(true)   -- Enable (default)
 wife3_setEnabled(false)  -- Disable
 ```
+
 
 #### `wife3_setJudgePreset(judgeNum: Int)`
 Set difficulty preset (1-9). See [Judge Presets](#judge-presets) for details.
@@ -52,39 +46,76 @@ wife3_setJudgeScale(0.4)   -- Same as J9
 
 **Note:** Scale range is `0.009` to `0.090`. Values outside this range are clamped.
 
-#### `wife3_resetAccuracy()`
-Reset all Wife3 counters to zero. Useful for practice mode or custom restart mechanics.
-
 ```lua
-wife3_resetAccuracy()
-```
-
-#### `wife3_setReplaceScoreText(replace: Bool)`
-Enable or disable Wife3 score text replacement (replaces Psych Engine's default score display text).
-
-```lua
-wife3_setReplaceScoreText(true)   -- Replace Psych Engine's default score text
-wife3_setReplaceScoreText(false)  -- Use Psych Engine's default score text
+wife3_setScoreZoom(true)   -- Enable zoom animation (default)
+wife3_setScoreZoom(false)  -- Disable animation
 ```
 
 #### `wife3_setShowTimingDisplay(show: Bool)`
-Enable or disable the built-in timing feedback display.
+Show/hide color-coded timing feedback display (shows hit accuracy in milliseconds).
 
 ```lua
-wife3_setShowTimingDisplay(true)   -- Show timing feedback (default)
-wife3_setShowTimingDisplay(false)  -- Hide timing feedback
+wife3_setShowTimingDisplay(true)   -- Show timing (default)
+wife3_setShowTimingDisplay(false)  -- Hide timing
+```
+
+#### `wife3_setReplaceScoreText(replace: Bool)`
+Enable/disable replacing Psych Engine's default score text.
+
+```lua
+wife3_setReplaceScoreText(true)   -- Replace score text (default)
+wife3_setReplaceScoreText(false)  -- Keep Psych Engine score, calculate Wife3 in background. Useful for custom HUDs that doesn't use the scoreTxt object.
+```
+
+#### `wife3_setKadeEngineStyle(kadeStyle: Bool)`
+Switch between Kade Engine style and Wife3/Psych Engine style score text formats.
+
+```lua
+wife3_setKadeEngineStyle(false)  -- Psych Engine style (default)
+wife3_setKadeEngineStyle(true)   -- Kade Engine style
+```
+
+**Formats:**
+- **Wife3 Style:** `Score: 0 | Misses: 0 | Rating: AAA (98.45%) - MFC`
+- **Kade Engine Style:** `Score: 0 | Combo Breaks: 0 | Accuracy: 98.45 % | (MFC) AAA`
+
+#### `wife3_setUseEtternaFCTiers(useEtterna: Bool)`
+Choose between Etterna and Psych Engine FC tier naming conventions.
+
+```lua
+wife3_setUseEtternaFCTiers(false)  -- Psych Engine style: SFC (default)
+wife3_setUseEtternaFCTiers(true)   -- Etterna style: PFC
+```
+
+**Tier Names:**
+- **Etterna:** MFC, **PFC**, GFC, FC, SDCB, Clear
+- **Psych Engine:** MFC, **SFC**, GFC, FC, SDCB, Clear
+
+#### `wife3_resetAccuracy()`
+Reset all Wife3 counters to zero.
+
+```lua
+wife3_resetAccuracy()
 ```
 
 ---
 
 ## Data Getter Functions
 
-#### `wife3_getAccuracy(): Float`
-Returns current accuracy percentage (0-100) based on notes hit so far.
+#### `wife3_getPercent(): Float`
+Returns current accuracy percentage (0-100) based on notes hit/missed so far.
 
 ```lua
-local accuracy = wife3_getAccuracy()
+local accuracy = wife3_getPercent()
 -- Example: 98.45
+```
+
+#### `wife3_getTotalPercent(): Float`
+Returns total chart accuracy percentage if all remaining notes are hit perfectly.
+
+```lua
+local totalAccuracy = wife3_getTotalPercent()
+-- Example: 99.12
 ```
 
 #### `wife3_getScore(): Int`
@@ -96,14 +127,12 @@ local score = wife3_getScore()
 ```
 
 #### `wife3_getGrade(percent: Float): String`
-Returns letter grade for a given percentage value.
+Returns letter grade for a given accuracy percentage.
 
 ```lua
-local currentGrade = wife3_getGrade(wife3_getAccuracy())
+local currentAccuracy = wife3_getAccuracy()
+local grade = wife3_getGrade(currentAccuracy)
 -- Returns: 'AAAAA', 'AAAA', 'AAA', 'AA', 'A', 'B', 'C', 'D', or 'F'
-
-local hypotheticalGrade = wife3_getGrade(97.5)
--- Calculate grade for any percentage
 ```
 
 #### `wife3_getJudgeScale(): Float`
@@ -111,134 +140,279 @@ Returns the current judge scale value.
 
 ```lua
 local scale = wife3_getJudgeScale()
--- Example: 1.0 (J4)
+-- Example: 1.0 (J4), 0.4 (J9)
 ```
 
 #### `wife3_getJudgePreset(): Float`
-Returns the current judge preset as a number (can be fractional for custom scales).
+Returns the current judge preset number (1-9), including interpolated values for custom scales.
 
 ```lua
 local preset = wife3_getJudgePreset()
--- Returns: 4.0 for J4, 7.25 for custom scale between J7 and J8, etc.
+-- Example: 4.0 (J4), 9.0 (J9), 4.5 (between J4 and J5)
 ```
 
 #### `wife3_getReplaceScoreText(): Bool`
-Returns whether Wife3 score text replacement is currently enabled.
+Returns whether Wife3 score text replacement is enabled.
 
 ```lua
 local isReplacing = wife3_getReplaceScoreText()
--- Returns: true if Wife3 is replacing score text, false otherwise
+```
+
+#### `wife3_getKadeEngineStyle(): Bool`
+Returns whether Kade Engine style formatting is enabled.
+
+```lua
+local isKadeStyle = wife3_getKadeEngineStyle()
+```
+
+#### `wife3_getUseEtternaFCTiers(): Bool`
+Returns whether Etterna FC tier naming is enabled.
+
+```lua
+local isEtternaStyle = wife3_getUseEtternaFCTiers()
 ```
 
 #### `wife3_getShowTimingDisplay(): Bool`
-Returns whether the timing feedback display is currently enabled.
+Returns whether timing display is enabled.
 
 ```lua
-local showTiming = wife3_getShowTimingDisplay()
--- Returns: true if timing display is enabled, false otherwise
+local isTimingVisible = wife3_getShowTimingDisplay()
 ```
 
-### Judgement Counters
+### Advanced Data Access
 
-Get the number of hits in each timing window:
+#### `wife3_getCurrentAccuracy(): Float`
+Returns raw Wife3 points accumulated from notes hit.
+
+```lua
+local currentPoints = wife3_getCurrentAccuracy()
+-- Example: 345.67
+```
+
+#### `wife3_getMaxAccuracy(): Float`
+Returns maximum Wife3 points earned so far (current performance ceiling).
+
+```lua
+local maxPoints = wife3_getMaxAccuracy()
+-- Example: 350.00
+```
+
+#### `wife3_getTotalAccuracy(): Float`
+Returns total possible Wife3 points for the entire chart.
+
+```lua
+local totalPoints = wife3_getTotalAccuracy()
+-- Example: 500.00
+```
+
+#### `wife3_getSongScore(): Int`
+Direct access to song score (same as `wife3_getScore()`).
+
+```lua
+local score = wife3_getSongScore()
+```
+
+---
+
+## Judgement Counter Functions
+
+While Wife3 doesn't fully rely on Judgement windows, it still trackS five types of judgements. These counters are useful for detailed accuracy analysis.
 
 #### `wife3_getMarvelousHits(): Int`
-Returns number of Marvelous hits (≤ 22ms × judge scale).
+Returns the number of marvelous hits (≤ 22ms * judge scale).
+
+```lua
+local marvelous = wife3_getMarvelousHits()
+-- Example: 245
+```
 
 #### `wife3_getPerfectHits(): Int`
-Returns number of Perfect hits (≤ 45ms × judge scale).
+Returns the number of perfect hits (≤ 45ms * judge scale).
+
+```lua
+local perfect = wife3_getPerfectHits()
+-- Example: 12
+```
 
 #### `wife3_getGreatHits(): Int`
-Returns number of Great hits (≤ 90ms × judge scale).
+Returns the number of great hits (≤ 90ms * judge scale).
+
+```lua
+local great = wife3_getGreatHits()
+-- Example: 3
+```
 
 #### `wife3_getGoodHits(): Int`
-Returns number of Good hits (≤ 135ms × judge scale).
+Returns the number of good hits (≤ 135ms * judge scale).
+
+```lua
+local good = wife3_getGoodHits()
+-- Example: 1
+```
 
 #### `wife3_getBadHits(): Int`
-Returns number of Bad hits (≤ 180ms × judge scale).
+Returns the number of bad hits (≤ 180ms * judge scale).
+
+```lua
+local bad = wife3_getBadHits()
+-- Example: 0
+```
+
+### Timing Windows
+
+Timing windows scale with the judge preset. At J4 (scale 1.0):
+
+| Judgement | Timing Window | Description |
+|-----------|---------------|-------------|
+| **Marvelous** | ≤ 22ms | Perfect timing |
+| **Perfect** | ≤ 45ms | Excellent timing |
+| **Great** | ≤ 90ms | Good timing |
+| **Good** | ≤ 135ms | Acceptable timing |
+| **Bad** | ≤ 180ms | Poor timing |
+
+**Example:** At J9 (scale 0.4), timing windows are 40% tighter:
+- Marvelous: ≤ 8.8ms
+- Perfect: ≤ 18ms
+- Great: ≤ 36ms
+- Good: ≤ 54ms
+- Bad: ≤ 72ms
+
+#### `wife3_getTimingWindow(windowType: String): Float`
+Returns the timing window in milliseconds for a specific judgement type.
+
+```lua
+local marvelousWindow = wife3_getTimingWindow('marvelous')
+-- Returns: 22.0 (at J4)
+
+local perfectWindow = wife3_getTimingWindow('perfect')
+-- Returns: 45.0 (at J4)
+```
+
+**Valid window types:** `'marvelous'`, `'perfect'`, `'great'`, `'good'`, `'bad'`
+
+---
+
+## FC Tier System
+
+#### `wife3_getRatingFC(): String`
+Returns the current FC tier based on performance.
+
+```lua
+local fcTier = wife3_getRatingFC()
+-- Returns: 'MFC', 'PFC'/'SFC', 'GFC', 'FC', 'SDCB', or 'Clear'
+```
+
+### FC Tier Breakdown
+
+| Tier | Requirements | Description |
+|------|-------------|-------------|
+| **MFC** | All Marvelous (no Perfect or worse) | Marvelous Full Combo |
+| **PFC/SFC** | No Great or worse (Perfect and Marvelous only) | Perfect/Sick Full Combo |
+| **GFC** | No Good or worse (Great, Perfect, Marvelous) | Great Full Combo |
+| **FC** | No Bad or worse (Good, Great, Perfect, Marvelous) | Full Combo |
+| **SDCB** | 1-9 misses | Single Digit Combo Break |
+| **Clear** | 10+ misses | Song cleared |
+
+### FC Tier Naming Conventions
+
+Two naming styles are supported:
+
+**Etterna Style** (Second tier: **PFC**)
+- Matches Etterna's terminology
+- Perfect = Second best judgement
+
+**Psych Engine Style** (Second tier: **SFC**)
+- Matches Psych Engine's terminology
+- Sick = Second best judgement
+
+Toggle between styles:
+```lua
+wife3_setUseEtternaFCTiers(true)   -- Use PFC
+wife3_setUseEtternaFCTiers(false)  -- Use SFC (default)
+```
 
 ---
 
 ## Utility Functions
-
-#### `wife3_getTimingWindow(windowType: String): Float`
-Get a timing window (in ms) based on current judge scale.
-
-```lua
-local marvelousWindow = wife3_getTimingWindow('marvelous')  -- ~22ms * scale
-local perfectWindow = wife3_getTimingWindow('perfect')      -- ~45ms * scale
-local greatWindow = wife3_getTimingWindow('great')          -- ~90ms * scale
-local goodWindow = wife3_getTimingWindow('good')            -- ~135ms * scale
-local badWindow = wife3_getTimingWindow('bad')              -- ~180ms * scale
-```
-
-**Valid window types:** `'marvelous'`, `'perfect'`, `'great'`, `'good'`, `'bad'`
 
 #### `wife3_formatPercent(value: Float): String`
 Format a number to 2 decimal places.
 
 ```lua
 local formatted = wife3_formatPercent(98.456789)
--- Returns: '98.45'
+-- Returns: '98.46'
 ```
 
 #### `wife3_updateScoreText()`
-Manually update the score text display. Called automatically when Wife3 score text replacement is enabled.
+Manually update the score text display. Called automatically after hits/misses.
 
 ```lua
 wife3_updateScoreText()
--- Updates score text with current Wife3 data
 ```
 
 ---
 
-## Built-in Features
+## Score Text Formats
 
-The Wife3 Scoring System includes several built-in features that work out of the box:
+Wife3 supports two score text formatting styles that can be toggled dynamically.
 
-### Score Text Replacement
-
-By default, Wife3 replaces Psych Engine's score text while keeping Psych Engines style.
-
-- **Default Format**: `Score: 987654 | Misses: 3 | Rating: 98.45% (AAA)`
-- **Enabled by default**: Score text replacement is automatically active
-- **Score Bop Animation**: Maintains Psych Engine's score bounce animation
-- **Respects Settings**: Honors client preferences for score zoom
+### Wife3/Psych Engine Style (Default)
 
 ```lua
--- Control score text replacement
-wife3_setReplaceScoreText(true)   -- Enable Wife3 score text (default)
-wife3_setReplaceScoreText(false)  -- Use Psych Engine's default score text
-
--- Check current state
-local isReplacing = wife3_getReplaceScoreText()
+wife3_setKadeEngineStyle(false)
 ```
 
-### Timing Feedback Display
+**Format:**
+```
+Score: 987654 | Misses: 5 | Rating: AAA (98.45%) - MFC
+```
 
-Built-in visual timing feedback shows hit accuracy in real-time:
+**Components:**
+- `Score:` - Current song score
+- `Misses:` - Total misses count
+- `Rating:` - Letter grade with percentage in parentheses
+- FC tier after dash
 
-- **Location**: Center of the playfield between notes
-- **Color-Coded**: Different colors for different timing windows
-- **Animation**: Smooth fade-in/fade-out with upward movement
-- **Format**: `+12.34ms` or `-5.67ms`
-
-#### Timing Display Colors:
-- **White**: Marvelous (≤22ms × judge scale)
-- **Yellow**: Perfect (≤45ms × judge scale)  
-- **Green**: Great (≤90ms × judge scale)
-- **Cyan**: Good (≤135ms × judge scale)
-- **Magenta**: Bad (≤180ms × judge scale)
-- **Red**: Way off (>180ms × judge scale)
+### Kade Engine Style
 
 ```lua
--- Control timing display
-wife3_setShowTimingDisplay(true)   -- Show timing feedback (default)
-wife3_setShowTimingDisplay(false)  -- Hide timing feedback
-
--- Check current state  
-local showTiming = wife3_getShowTimingDisplay()
+wife3_setKadeEngineStyle(true)
 ```
+
+**Format:**
+```
+Score: 987654 | Combo Breaks: 5 | Accuracy: 98.45 % | (MFC) AAA
+```
+
+**Components:**
+- `Score:` - Current song score
+- `Combo Breaks:` - Total misses count
+- `Accuracy:` - Percentage with space before %
+- FC tier in parentheses followed by grade
+
+### Initial State Display
+
+Before any notes are hit:
+
+**Wife3 Style:**
+```
+Score: 0 | Misses: 0 | Rating: ?
+```
+
+**Kade Engine Style:**
+```
+Score: 0 | Combo Breaks: 0 | Accuracy: ?
+```
+
+### Background Calculation Mode
+
+You can disable score text replacement to run Wife3 calculations in the background:
+
+```lua
+wife3_setReplaceScoreText(false)
+```
+
+This keeps Psych Engine's default score text while allowing you to access Wife3 data through getter functions for custom UIs
 
 ---
 
@@ -272,14 +446,14 @@ For fine-tuned control, use `wife3_setJudgeScale()`:
 ```lua
 wife3_setJudgeScale(1.0)   -- J4 equivalent
 wife3_setJudgeScale(0.6)   -- J7 equivalent
-wife3_setJudgeScale(0.85)  -- Custom (between J5 and J6)
+wife3_setJudgeScale(0.85)  -- Custom (between J5 and J6, so basically J5.5)
 ```
 
 ---
 
 ## Grading System
 
-Wife3 uses Etterna's letter grade system based on accuracy percentage:
+Wife3 uses a letter grade system based on accuracy percentage:
 
 | Grade | Min % | Description | Tier |
 |-------|-------|-------------|------|
@@ -295,10 +469,11 @@ Wife3 uses Etterna's letter grade system based on accuracy percentage:
 
 ### Grade Calculation
 
-Grades are calculated using the `wife3_getGrade(percent)` function:
+Grades are calculated in real-time based on current accuracy:
 
 ```lua
-local currentGrade = wife3_getGrade(wife3_getAccuracy())
+local currentAccuracy = wife3_getAccuracy()
+local currentGrade = wife3_getGrade(currentAccuracy)
 -- Returns current grade based on accuracy
 
 local hypotheticalGrade = wife3_getGrade(97.5)
@@ -307,73 +482,55 @@ local hypotheticalGrade = wife3_getGrade(97.5)
 
 ---
 
-## UI Examples
+## Complete Example
 
-The Wife3 Scoring System is designed to be UI-agnostic, providing only the calculation backend. Here are complete UI implementation examples for both Lua and HScript.
-
-### Minimal Lua Example
-
-For a simpler implementation, here's a minimal Lua example:
+Here's a complete example showing how to use the new features:
 
 ```lua
--- Simple Wife3 Display (Lua)
-function onCreatePost()
-    makeLuaText('wife3Display', '', 0, 0, getProperty('scoreTxt.y') + 25)
-    setTextSize('wife3Display', 18)
-    setTextFont('wife3Display', 'vcr.ttf')
-    setTextBorder('wife3Display', 1, '000000')
-    setTextAlignment('wife3Display', 'center')
-    setObjectCamera('wife3Display', 'hud')
-    addLuaText('wife3Display')
+-- Configure Wife3 with custom settings
+function onCreate()
+    -- Set judge difficulty
+    wife3_setJudgePreset(4)  -- J4 standard
+    
+    -- Use Kade Engine style formatting
+    wife3_setKadeEngineStyle(true)
+    
+    -- Use Psych Engine FC tier names (SFC instead of PFC)
+    wife3_setUseEtternaFCTiers(false)
+    
+    -- Enable timing display
+    wife3_setShowTimingDisplay(true)
 end
 
-function updateWife3()
-    local acc = wife3_formatPercent(wife3_getAccuracy())
-    local grade = wife3_getGrade(wife3_getAccuracy())
+-- Display detailed stats on song end
+function onEndSong()
+    local accuracy = wife3_getAccuracy()
+    local grade = wife3_getGrade(accuracy)
+    local fcTier = wife3_getRatingFC()
     local score = wife3_getScore()
     
-    setTextString('wife3Display', 'Wife3: ' .. score .. ' | ' .. acc .. '% (' .. grade .. ')')
-end
-
-function goodNoteHit(id, data, type, sustain)
-    if not sustain then updateWife3() end
-end
-
-function noteMiss()
-    updateWife3()
+    -- Get judgement breakdown
+    local marvelous = wife3_getMarvelousHits()
+    local perfect = wife3_getPerfectHits()
+    local great = wife3_getGreatHits()
+    local good = wife3_getGoodHits()
+    local bad = wife3_getBadHits()
+    
+    debugPrint('=== Final Stats ===')
+    debugPrint('Accuracy: ' .. wife3_formatPercent(accuracy) .. '%')
+    debugPrint('Grade: ' .. grade)
+    debugPrint('FC Tier: ' .. fcTier)
+    debugPrint('Score: ' .. score)
+    debugPrint('')
+    debugPrint('Judgement Breakdown:')
+    debugPrint('Marvelous: ' .. marvelous)
+    debugPrint('Perfect: ' .. perfect)
+    debugPrint('Great: ' .. great)
+    debugPrint('Good: ' .. good)
+    debugPrint('Bad: ' .. bad)
 end
 ```
+
 ---
 
-## Available Functions Summary
-
-This script provides the following 20 global callback functions:
-
-**Configuration:**
-- `wife3_setEnabled(enabled: Bool)`
-- `wife3_setJudgePreset(judgeNum: Int)`
-- `wife3_setJudgeScale(scale: Float)`
-- `wife3_resetAccuracy()`
-- `wife3_setReplaceScoreText(replace: Bool)`
-- `wife3_setShowTimingDisplay(show: Bool)`
-
-**Data Getters:**
-- `wife3_getAccuracy(): Float`
-- `wife3_getScore(): Int`
-- `wife3_getGrade(percent: Float): String`
-- `wife3_getJudgeScale(): Float`
-- `wife3_getJudgePreset(): Float`
-- `wife3_getReplaceScoreText(): Bool`
-- `wife3_getShowTimingDisplay(): Bool`
-
-**Judgement Counters:**
-- `wife3_getMarvelousHits(): Int`
-- `wife3_getPerfectHits(): Int`
-- `wife3_getGreatHits(): Int`
-- `wife3_getGoodHits(): Int`
-- `wife3_getBadHits(): Int`
-
-**Utilities:**
-- `wife3_getTimingWindow(windowType: String): Float`
-- `wife3_formatPercent(value: Float): String`
-- `wife3_updateScoreText()`
+**Script by AutisticLulu** | Based on Etterna's Wife3 scoring algorithm
